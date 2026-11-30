@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test écran</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #111; color: #ddd; font: 15px/1.5 system-ui, sans-serif; }
+  header { padding: 18px 28px 8px; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  .hint { color: #999; font-size: 13px; }
+  nav { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 28px 14px; border-bottom: 1px solid #2a2a2a; }
+  nav button { background: #222; color: #ddd; border: 1px solid #333; border-radius: 6px; padding: 7px 12px; cursor: pointer; font: inherit; }
+  nav button.on { background: #3a5; color: #000; border-color: #3a5; }
+  section { display: none; padding: 22px 28px 40px; }
+  section.on { display: block; }
+  h2 { font-size: 18px; margin: 0 0 6px; }
+  p { max-width: 900px; margin: 6px 0 12px; }
+  .big { font-size: 42px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .ok { color: #5c5; } .warn { color: #fb3; } .bad { color: #f55; }
+  .row { display: flex; flex-wrap: wrap; gap: 0; }
+  .patch { width: 64px; height: 90px; display: flex; align-items: flex-end; justify-content: center; font-size: 11px; padding-bottom: 4px; }
+  canvas { display: block; }
+  .btn { background: #2d6; color: #000; border: 0; border-radius: 6px; padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+  #full { position: fixed; inset: 0; display: none; z-index: 9; cursor: none; }
+  #full .lbl { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); font: 13px system-ui; color: #888; mix-blend-mode: difference; }
+  table { border-collapse: collapse; margin-top: 8px; }
+  td { padding: 3px 12px 3px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Test écran — Samsung Odyssey G50SF</h1>
+  <div class="hint">Avant de commencer : zoom du navigateur à 100 % (Ctrl+0) et pièce peu éclairée. Les tests plein écran se quittent avec Échap.</div>
+</header>
+<nav id="tabs"></nav>
+
+<section id="hz" data-t="1. Fréquence">
+  <h2>Fréquence réelle et images perdues</h2>
+  <p>Mesure pendant 5 secondes la fréquence à laquelle le navigateur affiche les images. Ne touche à rien pendant la mesure. Attendu : <b>≈ 180 Hz</b> et 0 ou presque 0 image perdue.</p>
+  <button class="btn" id="hzGo">Lancer la mesure</button>
+  <div class="big" id="hzVal" style="margin-top:14px">—</div>
+  <div id="hzInfo"></div>
+</section>
+
+<section id="motion" data-t="2. Mouvement">
+  <h2>Netteté en mouvement (type UFO test)</h2>
+  <p>Les bandes avancent d'un nombre fixe de pixels par image. Suis une bande des yeux : à 180 Hz le contour doit être nettement plus net qu'à 60/120 Hz. Si la vitesse saccade de façon régulière, c'est qu'une image sur N est perdue.</p>
+  <label>Vitesse : <select id="spd"><option>480</option><option selected>960</option><option>1920</option></select> pixels/s</label>
+  <div id="mInfo" class="hint"></div>
+  <canvas id="mc" style="margin-top:12px;width:100%;height:330px;background:#808080"></canvas>
+</section>
+
+<section id="black" data-t="3. Noirs">
+  <h2>Niveaux de noir (plage RGB pleine/limitée)</h2>
+  <p>Dans une pièce sombre, les carrés doivent apparaître vers <b>2 à 5</b> (sur QD-OLED, 1 peut être invisible : la gestion des quasi-noirs écrase légèrement le tout premier niveau, c'est normal). Si tout se confond jusqu'à ~16, la plage RGB est mal réglée (« limitée ») ou la luminosité/le contraste est trop bas. Sur OLED, le carré 0 doit être un noir absolu (pixels éteints) : s'il paraît gris dans le noir, le niveau de noir de l'écran est relevé (Black Equalizer). En pièce éclairée, un noir légèrement grisâtre est normal sur QD-OLED (pas de polariseur).</p>
+  <div class="row" id="blackRow" style="background:#000;padding:20px"></div>
+</section>
+
+<section id="white" data-t="4. Blancs">
+  <h2>Niveaux de blanc (écrêtage)</h2>
+  <p>Tu dois distinguer les carrés jusqu'à <b>250–252</b> (253–254 sont souvent invisibles, c'est normal). Si plusieurs carrés avant 255 se confondent avec le fond, le contraste de l'écran est trop haut ou la plage RGB est mauvaise.</p>
+  <div class="row" id="whiteRow" style="background:#fff;padding:20px"></div>
+</section>
+
+<section id="gamma" data-t="5. Gamma">
+  <h2>Gamma</h2>
+  <p>Recule de 2 m ou plisse les yeux. Chaque bloc contient des lignes noires/blanches de 1 pixel (moyenne = 50 % de lumière) entourant un gris uni. Le bloc où le gris central <b>disparaît</b> dans les lignes indique ton gamma. Attendu : <b>2.2</b> (norme sRGB/Windows/jeux).</p>
+  <p class="hint" id="gInfo"></p>
+  <div id="gammaBox" style="display:flex;gap:10px;flex-wrap:wrap"></div>
+</section>
+
+<section id="grad" data-t="6. Dégradés">
+  <h2>Dégradés (banding)</h2>
+  <p>Les dégradés doivent être lisses. Des marches très marquées ou des teintes parasites (gris qui vire au vert/rose) indiquent un problème de profil, de mode d'image ou de profondeur de couleur.</p>
+  <canvas id="gc" style="width:100%;height:360px"></canvas>
+</section>
+
+<section id="uni" data-t="7. Pixels & uniformité">
+  <h2>Pixels morts, uniformité, fuites de lumière</h2>
+  <p>Ouvre en plein écran puis clique / flèches / espace pour changer de couleur. Cherche des points fixes (pixels morts ou bloqués) et, sur le gris foncé (10 %/25 %), des bandes verticales, des taches ou zones plus sombres (« banding » / non-uniformité OLED) et, sur gris 50 %, toute image fantôme d'un élément fixe (début de marquage). Sur le noir, l'écran doit être totalement éteint, sans aucun halo.</p>
+  <button class="btn" id="uniGo">Plein écran</button>
+</section>
+
+<section id="sat" data-t="8. Couleurs">
+  <h2>Saturation : profil sRGB ou EDID</h2>
+  <p>Ta dalle a un gamut large (≈ DCI‑P3 d'après l'EDID). Si KDE la considère comme sRGB, les couleurs sRGB (bureau, web, la plupart des jeux) sont <b>sursaturées</b> : rouges qui tirent sur l'orange fluo, verts « néon », peaux trop rouges.</p>
+  <p>Repères : la peau doit paraître naturelle, le vert ci-dessous doit faire « herbe », pas « fluo », et les 3 rouges doivent rester distincts.</p>
+  <div class="row">
+    <div class="patch" style="background:#e0ac69;width:120px;color:#000">peau</div>
+    <div class="patch" style="background:#c68642;width:120px;color:#000">peau</div>
+    <div class="patch" style="background:#8d5524;width:120px">peau</div>
+    <div class="patch" style="background:#3a7d2c;width:120px">herbe</div>
+    <div class="patch" style="background:#4a90d9;width:120px">ciel</div>
+    <div class="patch" style="background:#ff0000;width:120px">255,0,0</div>
+    <div class="patch" style="background:#e00000;width:120px">224,0,0</div>
+    <div class="patch" style="background:#c00000;width:120px">192,0,0</div>
+  </div>
+</section>
+
+<div id="full"><div class="lbl" id="fullLbl"></div></div>
+
+<script>
+// ---------- tabs ----------
+const secs = [...document.querySelectorAll('section')];
+const nav = document.getElementById('tabs');
+let stopAnim = null;
+function show(id) {
+  secs.forEach(s => s.classList.toggle('on', s.id === id));
+  [...nav.children].forEach(b => b.classList.toggle('on', b.dataset.id === id));
+  if (stopAnim) { stopAnim(); stopAnim = null; }
+  if (id === 'motion') stopAnim = startMotion();
+  if (id === 'gamma') drawGamma();
+  if (id === 'grad') drawGrad();
+}
+secs.forEach(s => { const b = document.createElement('button'); b.textContent = s.dataset.t; b.dataset.id = s.id; b.onclick = () => show(s.id); nav.appendChild(b); });
+
+// Size a canvas to exact device pixels so 1px patterns are not resampled.
+function fitCanvas(c, cssH) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.floor(c.parentElement.clientWidth * dpr);
+  const h = Math.floor(cssH * dpr);
+  c.width = w; c.height = h;
+  c.style.width = (w / dpr) + 'px'; c.style.height = (h / dpr) + 'px';
+  return { w, h, dpr };
+}
+
+// ---------- 1. refresh rate ----------
+document.getElementById('hzGo').onclick = () => {
+  const out = document.getElementById('hzVal'), info = document.getElementById('hzInfo');
+  out.textContent = 'Mesure…'; out.className = 'big'; info.textContent = '';
+  const ts = []; const t0 = performance.now();
+  function tick(t) {
+    ts.push(t);
+    if (t - t0 < 5500) requestAnimationFrame(tick); else done();
+  }
+  function done() {
+    const d = []; for (let i = 31; i < ts.length; i++) d.push(ts[i] - ts[i-1]); // skip warm-up frames
+    const sorted = [...d].sort((a, b) => a - b);
+    const med = sorted[Math.floor(sorted.length / 2)];
+    const hz = 1000 / med;
+    const drops = d.filter(x => x > med * 1.5).reduce((n, x) => n + Math.round(x / med) - 1, 0);
+    const avgHz = (d.length) / ((ts[ts.length-1] - ts[30]) / 1000);
+    out.textContent = hz.toFixed(1) + ' Hz';
+    out.className = 'big ' + (hz > 170 ? 'ok' : hz > 115 ? 'warn' : 'bad');
+    info.innerHTML = `<table>
+      <tr><td>Fréquence (médiane)</td><td>${hz.toFixed(2)} Hz</td></tr>
+      <tr><td>Fréquence moyenne</td><td>${avgHz.toFixed(2)} Hz</td></tr>
+      <tr><td>Images perdues</td><td class="${drops === 0 ? 'ok' : drops < 5 ? 'warn' : 'bad'}">${drops} sur ${d.length}</td></tr>
+      <tr><td>devicePixelRatio</td><td>${devicePixelRatio}</td></tr></table>
+      <p class="hint">${hz < 170 ? 'Pas 180 Hz : vérifie Paramètres système › Affichage › Taux de rafraîchissement, et que le navigateur n\'est pas limité (économie d\'énergie, onglet en arrière-plan).' : 'Le navigateur suit bien les 180 Hz.'}
+      Quelques images perdues isolées sont normales dans un navigateur ; des pertes régulières indiquent un câble ou un mode instable.</p>`;
+  }
+  requestAnimationFrame(tick);
+};
+
+// ---------- 2. motion ----------
+function startMotion() {
+  const c = document.getElementById('mc'); const { w, h, dpr } = fitCanvas(c, 330);
+  const x = c.getContext('2d'); let run = true; let pos = 0; let last = null; let hzEst = 180; const iv = [];
+  function frame(t) {
+    if (!run) return;
+    if (last !== null) { iv.push(t - last); if (iv.length > 60) iv.shift(); }
+    last = t;
+    if (iv.length > 10) { const s = [...iv].sort((a, b) => a - b); hzEst = 1000 / s[iv.length >> 1]; }
+    const spd = +document.getElementById('spd').value * dpr;
+    const step = Math.round(spd / hzEst); // constant pixels per frame
+    pos = (pos + step) % (w + 200 * dpr);
+    x.fillStyle = '#808080'; x.fillRect(0, 0, w, h);
+    const bands = [['#000', '#fff'], ['#fff', '#000'], ['#00c', '#ff0']];
+    const bh = h / 3;
+    bands.forEach(([bg, fg], i) => {
+      x.fillStyle = bg; x.fillRect(0, i * bh + 10, w, bh - 20);
+      for (let k = -1; k < 6; k++) {
+        const px = Math.round(pos + k * (w / 5)) % (w + 200 * dpr) - 100 * dpr;
+        x.fillStyle = fg; x.fillRect(px, i * bh + 30, 60 * dpr, bh - 60);
+        x.fillStyle = bg; x.fillRect(px + 20 * dpr, i * bh + 50, 20 * dpr, bh - 100);
+      }
+    });
+    document.getElementById('mInfo').textContent = `≈ ${hzEst.toFixed(0)} Hz · ${Math.round(step / dpr)} px CSS par image`;
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  return () => { run = false; };
+}
+
+// ---------- 3/4. black & white ----------
+const br = document.getElementById('blackRow');
+[0,1,2,3,4,5,6,8,10,12,14,16,18,20,25].forEach(v => {
+  const d = document.createElement('div'); d.className = 'patch';
+  d.style.background = `rgb(${v},${v},${v})`; d.style.color = '#666'; d.style.border = '8px solid #000';
+  d.textContent = v; br.appendChild(d);
+});
+const wr = document.getElementById('whiteRow');
+[230,235,238,240,242,244,246,248,250,251,252,253,254,255].forEach(v => {
+  const d = document.createElement('div'); d.className = 'patch';
+  d.style.background = `rgb(${v},${v},${v})`; d.style.color = '#999'; d.style.border = '8px solid #fff';
+  d.textContent = v; wr.appendChild(d);
+});
+
+// ---------- 5. gamma ----------
+function drawGamma() {
+  const box = document.getElementById('gammaBox'); box.innerHTML = '';
+  const dpr = devicePixelRatio || 1;
+  document.getElementById('gInfo').textContent = dpr % 1 !== 0
+    ? `Mise à l'échelle ${Math.round(dpr*100)} % détectée : les lignes sont dessinées en pixels physiques, mais si tu vois du moiré, mets temporairement l'échelle KDE à 100 % pour ce test.`
+    : '';
+  [1.8, 2.0, 2.2, 2.4, 2.6].forEach(g => {
+    const v = Math.round(255 * Math.pow(0.5, 1 / g));
+    const wrap = document.createElement('div'); wrap.style.textAlign = 'center';
+    const c = document.createElement('canvas');
+    const W = Math.floor(170 * dpr), H = Math.floor(170 * dpr);
+    c.width = W; c.height = H; c.style.width = W / dpr + 'px'; c.style.height = H / dpr + 'px';
+    const x = c.getContext('2d');
+    const img = x.createImageData(W, H);
+    const m = Math.floor(W * 0.3);
+    for (let y = 0; y < H; y++) for (let i = 0; i < W; i++) {
+      const inner = i > m && i < W - m && y > m && y < H - m;
+      const val = inner ? v : (y % 2 ? 255 : 0);
+      const o = (y * W + i) * 4; img.data[o] = img.data[o+1] = img.data[o+2] = val; img.data[o+3] = 255;
+    }
+    x.putImageData(img, 0, 0);
+    const l = document.createElement('div'); l.innerHTML = `<b>${g.toFixed(1)}</b> <span class="hint">(gris ${v})</span>`;
+    wrap.append(c, l); box.appendChild(wrap);
+  });
+}
+
+// ---------- 6. gradients ----------
+function drawGrad() {
+  const c = document.getElementById('gc'); const { w, h } = fitCanvas(c, 360);
+  const x = c.getContext('2d'); const rows = [[1,1,1],[1,0,0],[0,1,0],[0,0,1],[1,1,1]];
+  const rh = h / rows.length;
+  rows.forEach(([r, g, b], i) => {
+    if (i === 4) { // 64-step dark ramp: shadows only (0..63)
+      for (let k = 0; k < 64; k++) { x.fillStyle = `rgb(${k},${k},${k})`; x.fillRect(Math.floor(k * w / 64), i * rh, Math.ceil(w / 64), rh); }
+      return;
+    }
+    const gr = x.createLinearGradient(0, 0, w, 0);
+    gr.addColorStop(0, '#000'); gr.addColorStop(1, `rgb(${r*255},${g*255},${b*255})`);
+    x.fillStyle = gr; x.fillRect(0, i * rh, w, rh);
+  });
+}
+
+// ---------- 7. uniformity fullscreen ----------
+const cols = [['#000000','Noir'],['#ffffff','Blanc'],['#ff0000','Rouge'],['#00ff00','Vert'],['#0000ff','Bleu'],['#00ffff','Cyan'],['#ff00ff','Magenta'],['#ffff00','Jaune'],['#191919','Gris 10 %'],['#404040','Gris 25 %'],['#808080','Gris 50 %']];
+let ci = 0; const full = document.getElementById('full');
+function paint() { full.style.background = cols[ci][0]; document.getElementById('fullLbl').textContent = `${cols[ci][1]} — ${ci+1}/${cols.length} · clic/flèches pour changer · Échap pour quitter`; }
+document.getElementById('uniGo').onclick = async () => {
+  ci = 0; paint(); full.style.display = 'block';
+  try { await full.requestFullscreen(); } catch (e) {}
+};
+full.onclick = () => { ci = (ci + 1) % cols.length; paint(); };
+document.addEventListener('keydown', e => {
+  if (full.style.display !== 'block') return;
+  if (['ArrowRight',' ','ArrowDown'].includes(e.key)) { ci = (ci + 1) % cols.length; paint(); e.preventDefault(); }
+  if (['ArrowLeft','ArrowUp'].includes(e.key)) { ci = (ci - 1 + cols.length) % cols.length; paint(); e.preventDefault(); }
+  if (e.key === 'Escape') full.style.display = 'none';
+});
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) full.style.display = 'none'; });
+
+show('hz');
+</script>
+</body>
+</html>
