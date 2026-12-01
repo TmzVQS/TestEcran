@@ -7,4 +7,4 @@ Deux outils pour vérifier qu'un écran est bien réglé.
 
 Réalisé pour un Samsung Odyssey OLED G5 (G50SF, 1440p, 180 Hz) : les valeurs attendues sont à adapter aux autres écrans.
 
-Licence MIT.
+Licence GPL-3.0.
